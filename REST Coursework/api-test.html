@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta http-equiv="content-type" content="text/html; charset=windows-1252">
+    <meta charset="UTF-8">
+    <title>COMP3227 API Test Suite</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        h1 {
+            text-align: center;
+            color: #444;
+        }
+        .request {
+            background-color: #fff;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            padding: 15px;
+            box-shadow: 0 2px 3px rgba(0,0,0,0.05);
+        }
+        .request p {
+            margin: 10px 0;
+            line-height: 1.5;
+        }
+        .request pre {
+            background-color: #f0f0f0;
+            padding: 10px;
+            overflow-x: auto;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .request strong {
+            color: #555;
+        }
+        .description {
+        background-color: #eef2f7;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        margin-bottom: 20px;
+        padding: 15px;
+        font-size: 1rem;
+        color: #333;
+        line-height: 1.5;
+        }
+
+        .success {
+        border-left: 5px solid green;
+        }
+        .error {
+        border-left: 5px solid red;
+        }
+    </style>
+</head>
+<body>
+    <h1>API Test Suite</h1>
+
+    <div class="description">
+        <p>This test suite evaluates API functionality by sending 
+requests to fetch, create, update, and delete resources. The suite 
+covers various methods including <strong>GET</strong>, <strong>HEAD</strong>, <strong>OPTIONS</strong>, <strong>POST</strong>, <strong>PUT</strong>, and <strong>PATCH</strong>, and attempts to provide response formats in <strong>XML</strong>, <strong>JSON</strong>, and <strong>HTML</strong>.
+ The default response format is XML, but the request attempts other 
+formats (JSON and HTML) to the API. The colour sidebar indicates whether
+ the status code is acceptable when testing the API, denoted green as a 
+pass and red as a fail.</p>
+    </div>
+    
+    <div id="results"></div>
+    <script>
+        (async function() {
+            // In practice, this security is questionable but this test suite is purely for proof of concept and demonstrating knowledge 
+            const authToken = 'Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1c2VybmFtZSI6InBqazFnMjIifQ.Yj4NJkaJc3WgHpad0ZnLM7qWY5UJm4aSsFppjMK1nb8';
+            const resultsDiv = document.getElementById('results');
+
+            // Generates data in order to avoid any conflicts on the existing server (as subsequent requests will fail due to this)
+            const randomCompModuleCode = 'COMP' + Math.floor(1000 + Math.random() * 9000);
+            const anotherRandomCompModuleCode = 'COMP' + Math.floor(1000 + Math.random() * 9000);
+            const randomDeliveryCode = String(Math.floor(10000 + Math.random() * 90000));
+            const anotherRandomDeliveryCode = String(Math.floor(10000 + Math.random() * 90000));
+            const randomStudentCode = Math.random().toString(36).substring(2, 8);
+            const anotherRandomStudentCode = Math.random().toString(36).substring(2, 8);
+
+            // This supporting function uses async/await for asynchronous operations, the fetch API to make HTTP requests, and error handling
+            async function attemptApiRequest(method, url, body = null, contentType = null) {
+                const options = {
+                    method: method,
+                    headers: {
+                        'Authorization': authToken
+                    }
+                };
+                if (body) {
+                    options.body = body;
+                    options.headers['Content-Type'] = contentType;
+                }
+                try {
+                    const response = await fetch(url, options);
+                    const text = await response.text();
+                    const responseContentType = response.headers.get('Content-Type');
+                    returnOutput(method, url, responseContentType, response.status, text, body, contentType);
+                } catch (error) {
+                    returnOutput(method, url, null, 'Error', error.message, body, contentType);
+                }
+            }
+
+            // This supports escaping the HTML as I want to display the raw form yet it shows the rendered form otherwise
+            function escapeHTMLRendering(unsafe) {
+                return unsafe.replace(/[&<>"'\/]/g, function (m) {
+                    switch (m) {
+                        case '&':
+                            return '&amp;';
+                        case '<':
+                            return '&lt;';
+                        case '>':
+                            return '&gt;';
+                        case '"':
+                            return '&quot;';
+                        case "'":
+                            return '&#039;';
+                        case '/':
+                            return '&#47;';
+                        default:
+                            return m;
+                    }
+                });
+            }
+            
+            // This supports displaying the results in a way that's consistent and hopefully easily understood
+            function returnOutput(method, url, responseContentType, status, responseBody, requestBody, requestContentType) {
+            const requestDiv = document.createElement('div');
+            requestDiv.className = 'request';
+            requestDiv.classList.add(status >= 200 && status < 300 || status == 409 ? 'success' : 'error'); // 409 is an accepted status code
+            requestDiv.innerHTML = `
+                <p><strong>Method:</strong> ${method}</p>
+                <p><strong>URL:</strong> ${url}</p>
+                <p><strong>Requested Content-Type:</strong> ${requestContentType || 'Undefined'}</p>
+                ${responseContentType ? `<p><strong>Returned Content-Type:</strong> ${responseContentType}</p>` : ''}
+                <p><strong>Status:</strong> ${status}</p>
+                <p><strong>Response:</strong></p>
+                <pre>${escapeHTMLRendering(responseBody)}</pre>
+            `;
+            resultsDiv.appendChild(requestDiv);
+            }
+
+            // Despite not needing to validate the responses, I made sure to make the requests in order to be independent of the existing data on the server
+
+            // Module requests for GET, HEAD and OPTIONS
+            await attemptApiRequest('GET', 'https://comp3227.soton.ac.uk/module/');
+            await attemptApiRequest('HEAD', 'https://comp3227.soton.ac.uk/module/');
+            await attemptApiRequest('OPTIONS', 'https://comp3227.soton.ac.uk/module/');
+
+            // POST Module (XML)
+            const moduleXML1 = `<module>
+    <code>${randomCompModuleCode}</code>
+    <title>Part III Group Project XML</title>
+    <description>A comprehensive group research project.</description>
+</module>`;
+            await attemptApiRequest('POST', 'https://comp3227.soton.ac.uk/module/', moduleXML1, 'application/xml');
+
+            // POST Module (JSON)
+            const moduleJSON = {
+                code: anotherRandomCompModuleCode,
+                title: 'Part III Group Project JSON',
+                description: 'A comprehensive group research project.'
+            };
+            await attemptApiRequest('POST', 'https://comp3227.soton.ac.uk/module/', JSON.stringify(moduleJSON), 'application/json');
+
+            // POST Module (HTML Form)
+            const moduleFormData = new URLSearchParams();
+            moduleFormData.append('code', randomCompModuleCode);
+            moduleFormData.append('title', 'Part III Group Project HTML Form');
+            moduleFormData.append('description', 'A comprehensive group research project.');
+            await attemptApiRequest('POST', 'https://comp3227.soton.ac.uk/module/', moduleFormData.toString(), 'application/x-www-form-urlencoded');
+
+            // Then use the first generated module code for subsequent requests below
+            const moduleURL = `https://comp3227.soton.ac.uk/module/${randomCompModuleCode}`;
+
+            await attemptApiRequest('GET', moduleURL);
+            await attemptApiRequest('HEAD', moduleURL);
+            await attemptApiRequest('OPTIONS', moduleURL);
+
+            // PUT Module (XML)
+            const moduleXMLUpdate = `<module>
+    <code>${randomCompModuleCode}</code>
+    <title>Updated Part III Group Project XML</title>
+    <description>A comprehensive group research project (updated).</description>
+</module>`;
+            await attemptApiRequest('PUT', moduleURL, moduleXMLUpdate, 'application/xml');
+
+            // PUT Module (JSON)
+            const moduleJSONUpdate = {
+                code: randomCompModuleCode,
+                title: 'Updated Part III Group Project JSON',
+                description: 'A comprehensive group research project (updated).'
+            };
+            await attemptApiRequest('PUT', moduleURL, JSON.stringify(moduleJSONUpdate), 'application/json');
+
+            // PUT Module (HTML Form)
+            const moduleFormDataUpdate = new URLSearchParams();
+            moduleFormDataUpdate.append('code', randomCompModuleCode);
+            moduleFormDataUpdate.append('title', 'Updated Part III Group Project HTML Form');
+            moduleFormDataUpdate.append('description', 'A comprehensive group research project (updated).');
+            await attemptApiRequest('PUT', moduleURL, moduleFormDataUpdate.toString(), 'application/x-www-form-urlencoded');
+
+            // PATCH Module (XML)
+            const moduleXMLPatch = `<module>
+    <description>A comprehensive group research project (XML patched).</description>
+</module>`;
+            await attemptApiRequest('PATCH', moduleURL, moduleXMLPatch, 'application/xml');
+
+            // PATCH Module (JSON)
+            const moduleJSONPatch = {
+                description: 'A comprehensive group research project (JSON patched).'
+            };
+            await attemptApiRequest('PATCH', moduleURL, JSON.stringify(moduleJSONPatch), 'application/json');
+
+            // PATCH Module (HTML Form)
+            const moduleFormDataPatch = new URLSearchParams();
+            moduleFormDataPatch.append('description', 'A comprehensive group research project (HTML Form patched).');
+            await attemptApiRequest('PATCH', moduleURL, moduleFormDataPatch.toString(), 'application/x-www-form-urlencoded');
+
+            // Delivery requests
+            await attemptApiRequest('OPTIONS', 'https://comp3227.soton.ac.uk/delivery/');
+
+            // POST Delivery (XML)
+            const deliveryXML1 = `<delivery>
+    <crn>${randomDeliveryCode}</crn>
+    <module>/module/${randomCompModuleCode}</module>
+    <academicyear>2526</academicyear>
+    <moduleleader>The Great And Powerful XML</moduleleader>
+</delivery>`;
+            await attemptApiRequest('POST', 'https://comp3227.soton.ac.uk/delivery/', deliveryXML1, 'application/xml');
+
+            // POST Delivery (JSON)
+            const deliveryJSON = {
+                crn: anotherRandomDeliveryCode,
+                module: `/module/${randomCompModuleCode}`,
+                academicyear: '2526',
+                moduleleader: 'The Great And Powerful JSON'
+            };
+            await attemptApiRequest('POST', 'https://comp3227.soton.ac.uk/delivery/', JSON.stringify(deliveryJSON), 'application/json');
+
+            // POST Delivery (HTML Form)
+            const deliveryFormData = new URLSearchParams();
+            deliveryFormData.append('crn', randomDeliveryCode);
+            deliveryFormData.append('module', `/module/${randomCompModuleCode}`);
+            deliveryFormData.append('academicyear', '2526');
+            deliveryFormData.append('moduleleader', 'The Great And Powerful HTML Form');
+            await attemptApiRequest('POST', 'https://comp3227.soton.ac.uk/delivery/', deliveryFormData.toString(), 'application/x-www-form-urlencoded');
+
+            // Use the first generated delivery code for subsequent requests below
+            const deliveryURL = `https://comp3227.soton.ac.uk/delivery/${randomDeliveryCode}`;
+
+            await attemptApiRequest('GET', deliveryURL);
+            await attemptApiRequest('HEAD', deliveryURL);
+            await attemptApiRequest('OPTIONS', deliveryURL);
+
+            // PUT Delivery (XML)
+            const deliveryXMLUpdate = `<delivery>
+    <crn>${randomDeliveryCode}</crn>
+    <module>/module/${randomCompModuleCode}</module>
+    <academicyear>2527</academicyear>
+    <moduleleader>The Great And Powerful XML (updated)</moduleleader>
+</delivery>`;
+            await attemptApiRequest('PUT', deliveryURL, deliveryXMLUpdate, 'application/xml');
+
+            // PUT Delivery (JSON)
+            const deliveryJSONUpdate = {
+                crn: randomDeliveryCode,
+                module: `/module/${randomCompModuleCode}`,
+                academicyear: '2527',
+                moduleleader: 'The Great And Powerful JSON (updated)'
+            };
+            await attemptApiRequest('PUT', deliveryURL, JSON.stringify(deliveryJSONUpdate), 'application/json');
+
+            // PUT Delivery (HTML Form)
+            const deliveryFormDataUpdate = new URLSearchParams();
+            deliveryFormDataUpdate.append('crn', randomDeliveryCode);
+            deliveryFormDataUpdate.append('module', `/module/${randomCompModuleCode}`);
+            deliveryFormDataUpdate.append('academicyear', '2527');
+            deliveryFormDataUpdate.append('moduleleader', 'The Great And Powerful HTML Form (updated)');
+            await attemptApiRequest('PUT', deliveryURL, deliveryFormDataUpdate.toString(), 'application/x-www-form-urlencoded');
+
+            // PATCH Delivery (XML)
+            const deliveryXMLPatch = `<delivery>
+    <moduleleader>The Great And Powerful XML (patched)</moduleleader>
+</delivery>`;
+            await attemptApiRequest('PATCH', deliveryURL, deliveryXMLPatch, 'application/xml');
+
+            // PATCH Delivery (JSON)
+            const deliveryJSONPatch = {
+                moduleleader: 'The Great And Powerful JSON (patched)'
+            };
+            await attemptApiRequest('PATCH', deliveryURL, JSON.stringify(deliveryJSONPatch), 'application/json');
+
+            // PATCH Delivery (HTML Form)
+            const deliveryFormDataPatch = new URLSearchParams();
+            deliveryFormDataPatch.append('moduleleader', 'The Great And Powerful HTML Form (patched)');
+            await attemptApiRequest('PATCH', deliveryURL, deliveryFormDataPatch.toString(), 'application/x-www-form-urlencoded');
+
+            // Students requests
+            await attemptApiRequest('GET', 'https://comp3227.soton.ac.uk/students');
+            await attemptApiRequest('HEAD', 'https://comp3227.soton.ac.uk/students');
+            await attemptApiRequest('OPTIONS', 'https://comp3227.soton.ac.uk/students');
+
+            await attemptApiRequest('OPTIONS', 'https://comp3227.soton.ac.uk/student');
+
+            // POST Student (XML)
+            const studentXML = `<student>
+    <username>${randomStudentCode}</username>
+    <firstnames>StudentFirstName XML</firstnames>
+    <lastname>StudentLastName XML</lastname>
+    <part>3</part>
+    <enrolledin>/delivery/${randomDeliveryCode}</enrolledin>
+    <enrolledin>/delivery/${anotherRandomDeliveryCode}</enrolledin>
+</student>`;
+            await attemptApiRequest('POST', 'https://comp3227.soton.ac.uk/student', studentXML, 'application/xml');
+
+            // POST Student (JSON)
+            const studentJSON = {
+                username: anotherRandomStudentCode,
+                firstnames: 'StudentFirstName JSON',
+                lastname: 'StudentLastName JSON',
+                part: 3,
+                enrolledin: [
+                    `/delivery/${randomDeliveryCode}`,
+                    `/delivery/${anotherRandomDeliveryCode}`
+                ]
+            };
+            await attemptApiRequest('POST', 'https://comp3227.soton.ac.uk/student', JSON.stringify(studentJSON), 'application/json');
+
+            // POST Student (HTML Form)
+            const studentFormData = new URLSearchParams();
+            studentFormData.append('username', randomStudentCode);
+            studentFormData.append('firstnames', 'StudentFirstName HTML Form');
+            studentFormData.append('lastname', 'StudentLastName HTML Form');
+            studentFormData.append('part', '3');
+            studentFormData.append('enrolledin[]', `/delivery/${randomDeliveryCode}`);
+            studentFormData.append('enrolledin[]', `/delivery/${anotherRandomDeliveryCode}`);
+            await attemptApiRequest('POST', 'https://comp3227.soton.ac.uk/student', studentFormData.toString(), 'application/x-www-form-urlencoded');
+
+            // Use the first generated student code for subsequent requests below
+            const studentURL = `https://comp3227.soton.ac.uk/student/${randomStudentCode}`;
+
+            await attemptApiRequest('GET', studentURL);
+            await attemptApiRequest('HEAD', studentURL);
+            await attemptApiRequest('OPTIONS', studentURL);
+
+            // PUT Student (XML)
+            const studentXMLUpdate = `<student>
+    <username>${randomStudentCode}</username>
+    <firstnames>StudentFirstName XML (updated)</firstnames>
+    <lastname>StudentLastName XML (updated)</lastname>
+    <part>4</part>
+    <enrolledin>/delivery/${randomDeliveryCode}</enrolledin>
+    <enrolledin>/delivery/${anotherRandomDeliveryCode}</enrolledin>
+</student>`;
+            await attemptApiRequest('PUT', studentURL, studentXMLUpdate, 'application/xml');
+
+            // PUT Student (JSON)
+            const studentJSONUpdate = {
+                username: randomStudentCode,
+                firstnames: 'StudentFirstName JSON (updated)',
+                lastname: 'StudentLastName JSON (updated)',
+                part: 4,
+                enrolledin: [
+                    `/delivery/${randomDeliveryCode}`,
+                    `/delivery/${anotherRandomDeliveryCode}`
+                ]
+            };
+            await attemptApiRequest('PUT', studentURL, JSON.stringify(studentJSONUpdate), 'application/json');
+
+            // PUT Student (HTML Form)
+            const studentFormDataUpdate = new URLSearchParams();
+            studentFormDataUpdate.append('username', randomStudentCode);
+            studentFormDataUpdate.append('firstnames', 'StudentFirstName HTML Form (updated)');
+            studentFormDataUpdate.append('lastname', 'StudentLastName HTML Form (updated)');
+            studentFormDataUpdate.append('part', '4');
+            studentFormDataUpdate.append('enrolledin[]', `/delivery/${randomDeliveryCode}`);
+            studentFormDataUpdate.append('enrolledin[]', `/delivery/${anotherRandomDeliveryCode}`);
+            await attemptApiRequest('PUT', studentURL, studentFormDataUpdate.toString(), 'application/x-www-form-urlencoded');
+
+            // PATCH Student (XML)
+            const studentXMLPatch = `<student>
+    <lastname>StudentLastName XML (patched)</lastname>
+</student>`;
+            await attemptApiRequest('PATCH', studentURL, studentXMLPatch, 'application/xml');
+
+            // PATCH Student (JSON)
+            const studentJSONPatch = {
+                lastname: 'StudentLastName JSON (patched)'
+            };
+            await attemptApiRequest('PATCH', studentURL, JSON.stringify(studentJSONPatch), 'application/json');
+
+            // PATCH Student (HTML Form)
+            const studentFormDataPatch = new URLSearchParams();
+            studentFormDataPatch.append('lastname', 'StudentLastName HTML Form (patched)');
+            await attemptApiRequest('PATCH', studentURL, studentFormDataPatch.toString(), 'application/x-www-form-urlencoded');
+
+            // DELETE Student
+            await attemptApiRequest('DELETE', studentURL);
+
+            // DELETE Delivery
+            await attemptApiRequest('DELETE', deliveryURL);
+
+            // DELETE Module
+            await attemptApiRequest('DELETE', moduleURL);
+
+        })();
+    </script>
+
+
+<script>mendeleyWebImporter = {
+  downloadPdfs(e,t) { return this._call('downloadPdfs', [e,t]); },
+  open() { return this._call('open', []); },
+  setLoginToken(e) { return this._call('setLoginToken', [e]); },
+  _call(methodName, methodArgs) {
+    const id = Math.random();
+    window.postMessage({ id, token: '0.07406770274119856', methodName, methodArgs }, 'https://handin.ecs.soton.ac.uk');
+    return new Promise(resolve => {
+      const listener = window.addEventListener('message', event => {
+        const data = event.data;
+        if (typeof data !== 'object' || !('result' in data) || data.id !== id) return;
+        window.removeEventListener('message', listener);
+        resolve(data.result);
+      });
+    });
+  }
+};</script></body></html>

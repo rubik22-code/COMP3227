@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta http-equiv="content-type" content="text/html; charset=windows-1252">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Extension Documentation</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            background-color: #f5f5f5;
+            margin: 20px;
+            padding: 0 10px;
+        }
+        h1, h2, h3 {
+            color: #444;
+        }
+        pre {
+            background: #f0f0f0;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        table, th, td {
+            border: 1px solid #ddd;
+        }
+        th, td {
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background-color: #f9f9f9;
+        }
+        .note {
+            background-color: #eef2f7;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <h1>RESTful Extension API Documentation</h1>
+    
+    <h2>Overview</h2>
+    <p>This document describes the RESTful API extension to manage coursework assignments and student submissions. The API supports:</p>
+    <ul>
+        <li>Creating, modifying, and deleting assignments (staff only).</li>
+        <li>Allowing students to make submissions for assignments.</li>
+        <li>Retrieving submissions for a specific assignment (staff) or a specific student (staff and students).</li>
+    </ul>
+
+    <div class="note">
+        <strong>Note:</strong> The API does not include <code>HEAD</code>, <code>OPTIONS</code>, or <code>PATCH</code> methods for these endpoints, as they are either not essential (<code>HEAD</code> and <code>OPTIONS</code> are mainly for discovery) or redundant (<code>PATCH</code> is covered using <code>PUT</code> to replace the resource).
+
+        The included <code>&lt;self&gt;</code> tag attempts to adhere to the HATEOAS (Hypermedia as the Engine of Application State) principle of REST.
+    </div>
+
+    <h3>Behind the Scenes</h3>
+    <p>For these new API endpoints, the following server-side logic is required for validation:</p>
+    <ul>
+        <li>
+            <strong>For Assignments</strong>, the server logic should 
+validate input by checking staff permissions and storing the assignment 
+data in the assignments table. This storage allows the database to 
+establish relationships with other modules such as the delivery field.
+        </li>
+        <li>
+            <strong>For Submissions</strong>, the server logic should 
+validate input by checking the student's enrollment in the module, 
+ensuring the assignment is active (not past the due date), and allowing 
+for resubmissions.
+        </li>
+        <li>
+            <strong>Security</strong> such as a form of authentication 
+logic should distinguish staff and student roles for access control. 
+Moreover, file submissions must be encoded, stored securely and linked 
+to the database records.
+        </li>
+    </ul>   
+
+    <h2>Assignments</h2>
+
+    <h3>Endpoint: <code>/assignment/</code></h3>
+    <p><strong>Methods:</strong></p>
+    <ul>
+        <li><strong>GET</strong>: Retrieve a list of all assignments.</li>
+        <li><strong>POST</strong>: Create a new assignment (staff only).</li>
+    </ul>
+
+    <!-- Used this format with <pre> tags and escaped characters in order to avoid rendering of these tags in all subsequent requests -->
+    
+    <h4>Example Request and Response (GET - XML)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    GET /assignment/
+    Accept: application/xml
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 200 OK
+    Content-Type: application/xml
+    
+    &lt;assignments&gt;
+        &lt;assignment&gt;
+            &lt;code&gt;COMP3200&lt;/code&gt;
+            &lt;title&gt;Part III Individual Project&lt;/title&gt;
+            &lt;description&gt;A comprehensive individual research project.&lt;/description&gt;
+            &lt;delivery&gt;19736&lt;/delivery&gt;
+            &lt;self&gt;/assignment/COMP3200&lt;/self&gt;
+            &lt;deadline&gt;2024-11-30&lt;/deadline&gt;
+        &lt;/assignment&gt;
+        &lt;assignment&gt;
+            &lt;code&gt;COMP3207&lt;/code&gt;
+            &lt;title&gt;Cloud Application Development&lt;/title&gt;
+            &lt;description&gt;Develop scalable applications in the cloud.&lt;/description&gt;
+            &lt;delivery&gt;19737&lt;/delivery&gt;
+            &lt;self&gt;/assignment/COMP3207&lt;/self&gt;
+            &lt;deadline&gt;2024-12-05&lt;/deadline&gt;
+        &lt;/assignment&gt;
+    &lt;/assignments&gt;
+    </pre>
+    
+    <h4>Example Request and Response (GET - JSON)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    GET /assignment/
+    Accept: application/json
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 200 OK
+    Content-Type: application/json
+    
+    [
+        {
+            "code": "COMP3200",
+            "title": "Part III Individual Project",
+            "description": "A comprehensive individual research project.",
+            "delivery": "19736",
+            "self": "/assignment/COMP3200",
+            "deadline": "2024-11-30"
+        },
+        {
+            "code": "COMP3207",
+            "title": "Cloud Application Development",
+            "description": "Develop scalable applications in the cloud.",
+            "delivery": "19737",
+            "self": "/assignment/COMP3207",
+            "deadline": "2024-12-05"
+        }
+    ]
+    </pre>
+    
+    <h4>Example Request and Response (GET - HTML)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    GET /assignment/
+    Accept: text/html
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 200 OK
+    Content-Type: text/html
+    
+    &lt;html&gt;
+        &lt;body&gt;
+            &lt;h1&gt;Assignments&lt;/h1&gt;
+            &lt;ul&gt;
+                &lt;li&gt;
+                    &lt;h2&gt;Part III Individual Project&lt;/h2&gt;
+                    &lt;p&gt;&lt;strong&gt;Code:&lt;/strong&gt; COMP3200&lt;/p&gt;
+                    &lt;p&gt;&lt;strong&gt;Description:&lt;/strong&gt; A comprehensive individual research project.&lt;/p&gt;
+                    &lt;p&gt;&lt;strong&gt;Delivery:&lt;/strong&gt; 19736&lt;/p&gt;
+                    &lt;p&gt;&lt;strong&gt;Deadline:&lt;/strong&gt; 2024-11-30&lt;/p&gt;
+                    &lt;p&gt;&lt;strong&gt;Self Link:&lt;/strong&gt; &lt;a href="/assignment/COMP3200"&gt;/assignment/COMP3200&lt;/a&gt;&lt;/p&gt;
+                &lt;/li&gt;
+                &lt;li&gt;
+                    &lt;h2&gt;Cloud Application Development&lt;/h2&gt;
+                    &lt;p&gt;&lt;strong&gt;Code:&lt;/strong&gt; COMP3207&lt;/p&gt;
+                    &lt;p&gt;&lt;strong&gt;Description:&lt;/strong&gt; Develop scalable applications in the cloud.&lt;/p&gt;
+                    &lt;p&gt;&lt;strong&gt;Delivery:&lt;/strong&gt; 19737&lt;/p&gt;
+                    &lt;p&gt;&lt;strong&gt;Deadline:&lt;/strong&gt; 2024-12-05&lt;/p&gt;
+                    &lt;p&gt;&lt;strong&gt;Self Link:&lt;/strong&gt; &lt;a href="/assignment/COMP3207"&gt;/assignment/COMP3207&lt;/a&gt;&lt;/p&gt;
+                &lt;/li&gt;
+            &lt;/ul&gt;
+        &lt;/body&gt;
+    &lt;/html&gt;
+    </pre>
+    
+    <h4>Example Request and Response (POST - XML)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    POST /assignment/
+    Content-Type: application/xml
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    
+    &lt;assignment&gt;
+        &lt;title&gt;Web and Cloud Based Security&lt;/title&gt;
+        &lt;description&gt;Learn principles of security in cloud and web applications.&lt;/description&gt;
+        &lt;delivery&gt;19738&lt;/delivery&gt;
+        &lt;deadline&gt;2024-11-20&lt;/deadline&gt;
+    &lt;/assignment&gt;
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 201 Created
+    Content-Type: application/xml
+    
+    &lt;assignment&gt;
+        &lt;code&gt;COMP3226&lt;/code&gt;
+        &lt;title&gt;Web and Cloud Based Security&lt;/title&gt;
+        &lt;description&gt;Learn principles of security in cloud and web applications.&lt;/description&gt;
+        &lt;delivery&gt;19738&lt;/delivery&gt;
+        &lt;self&gt;/assignment/COMP3226&lt;/self&gt;
+        &lt;deadline&gt;2024-11-20&lt;/deadline&gt;
+    &lt;/assignment&gt;
+    </pre>
+    
+    <h4>Example Request and Response (POST - JSON)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    POST /assignment/
+    Content-Type: application/json
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    
+    {
+        "title": "Web Architecture and Hypertext Technologies",
+        "description": "Explore advanced concepts in web technologies.",
+        "delivery": "19739",
+        "deadline": "2024-12-10"
+    }
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 201 Created
+    Content-Type: application/json
+    
+    {
+        "code": "COMP3227",
+        "title": "Web Architecture and Hypertext Technologies",
+        "description": "Explore advanced concepts in web technologies.",
+        "delivery": "19739",
+        "self": "/assignment/COMP3227",
+        "deadline": "2024-12-10"
+    }
+    </pre>
+    
+    <h4>Example Request and Response (POST - HTML)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    POST /assignment/
+    Content-Type: application/x-www-form-urlencoded
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    
+    title=Programming+III&amp;description=Advanced+programming+concepts+and+patterns.&amp;delivery=19740&amp;deadline=2024-12-20
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 201 Created
+    Content-Type: text/html
+    
+    &lt;html&gt;
+        &lt;body&gt;
+            &lt;h1&gt;Assignment Created&lt;/h1&gt;
+            &lt;ul&gt;
+                &lt;li&gt;&lt;strong&gt;Code:&lt;/strong&gt; COMP2209&lt;/li&gt;
+                &lt;li&gt;&lt;strong&gt;Title:&lt;/strong&gt; Programming III&lt;/li&gt;
+                &lt;li&gt;&lt;strong&gt;Description:&lt;/strong&gt; Advanced programming concepts and patterns.&lt;/li&gt;
+                &lt;li&gt;&lt;strong&gt;Delivery:&lt;/strong&gt; 19740&lt;/li&gt;
+                &lt;li&gt;&lt;strong&gt;Deadline:&lt;/strong&gt; 2024-12-20&lt;/li&gt;
+                &lt;li&gt;&lt;strong&gt;Self Link:&lt;/strong&gt; &lt;a href="/assignment/COMP2209"&gt;/assignment/COMP2209&lt;/a&gt;&lt;/li&gt;
+            &lt;/ul&gt;
+        &lt;/body&gt;
+    &lt;/html&gt;
+    </pre>    
+    
+    <h3>Endpoint: <code>/assignment/{assignmentId}</code></h3>
+    <p><strong>Methods:</strong></p>
+    <ul>
+        <li><strong>GET</strong>: Retrieve details of a specific assignment.</li>
+        <li><strong>PUT</strong>: Update an existing assignment (staff only).</li>
+        <li><strong>DELETE</strong>: Delete an assignment (staff only).</li>
+    </ul>
+    
+    <p><strong>URI Parameters:</strong></p>
+    <table>
+        <tbody><tr>
+            <th>Parameter</th>
+            <th>Description</th>
+        </tr>
+        <tr>
+            <td><code>{assignmentId}</code></td>
+            <td>The unique ID of the assignment (such as 201).</td>
+        </tr>
+    </tbody></table>
+    
+    <h4>Example Request and Response (GET - XML)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    GET /assignment/201
+    Accept: application/xml
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 200 OK
+    Content-Type: application/xml
+    
+    &lt;assignment&gt;
+        &lt;code&gt;COMP2207&lt;/code&gt;
+        &lt;title&gt;Distributed Systems and Networks&lt;/title&gt;
+        &lt;description&gt;Explore principles of distributed systems and network communication.&lt;/description&gt;
+        &lt;delivery&gt;19736&lt;/delivery&gt;
+        &lt;self&gt;/assignment/COMP2207&lt;/self&gt;
+        &lt;deadline&gt;2024-11-30&lt;/deadline&gt;
+    &lt;/assignment&gt;
+    </pre>
+    
+    <h4>Example Request and Response (GET - JSON)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    GET /assignment/201
+    Accept: application/json
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 200 OK
+    Content-Type: application/json
+    
+    {
+        "code": "COMP2207",
+        "title": "Distributed Systems and Networks",
+        "description": "Explore principles of distributed systems and network communication.",
+        "delivery": "19736",
+        "self": "/assignment/COMP2207",
+        "deadline": "2024-11-30"
+    }
+    </pre>
+    
+    <h4>Example Request and Response (GET - HTML)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    GET /assignment/201
+    Accept: text/html
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 200 OK
+    Content-Type: text/html
+    
+    &lt;html&gt;
+        &lt;body&gt;
+            &lt;h1&gt;Distributed Systems and Networks&lt;/h1&gt;
+            &lt;p&gt;&lt;strong&gt;Code:&lt;/strong&gt; COMP2207&lt;/p&gt;
+            &lt;p&gt;&lt;strong&gt;Description:&lt;/strong&gt; Explore principles of distributed systems and network communication.&lt;/p&gt;
+            &lt;p&gt;&lt;strong&gt;Delivery:&lt;/strong&gt; 19736&lt;/p&gt;
+            &lt;p&gt;&lt;strong&gt;Deadline:&lt;/strong&gt; 2024-11-30&lt;/p&gt;
+            &lt;p&gt;&lt;strong&gt;Self Link:&lt;/strong&gt; &lt;a href="/assignment/COMP2207"&gt;/assignment/COMP2207&lt;/a&gt;&lt;/p&gt;
+        &lt;/body&gt;
+    &lt;/html&gt;
+    </pre>
+    
+    <h4>Example Request and Response (PUT - XML)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    PUT /assignment/202
+    Content-Type: application/xml
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    
+    &lt;assignment&gt;
+        &lt;title&gt;Intelligent Systems&lt;/title&gt;
+        &lt;description&gt;Understand the foundations of artificial intelligence and machine learning.&lt;/description&gt;
+        &lt;delivery&gt;19737&lt;/delivery&gt;
+        &lt;deadline&gt;2024-12-10&lt;/deadline&gt;
+    &lt;/assignment&gt;
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 200 OK
+    Content-Type: application/xml
+    
+    &lt;assignment&gt;
+        &lt;code&gt;COMP2208&lt;/code&gt;
+        &lt;title&gt;Intelligent Systems&lt;/title&gt;
+        &lt;description&gt;Understand the foundations of artificial intelligence and machine learning.&lt;/description&gt;
+        &lt;delivery&gt;19737&lt;/delivery&gt;
+        &lt;self&gt;/assignment/COMP2208&lt;/self&gt;
+        &lt;deadline&gt;2024-12-10&lt;/deadline&gt;
+    &lt;/assignment&gt;
+    </pre>
+    
+    <h4>Example Request and Response (PUT - JSON)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    PUT /assignment/202
+    Content-Type: application/json
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    
+    {
+        "title": "Intelligent Systems",
+        "description": "Understand the foundations of artificial intelligence and machine learning.",
+        "delivery": "19737",
+        "deadline": "2024-12-10"
+    }
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 200 OK
+    Content-Type: application/json
+    
+    {
+        "code": "COMP2208",
+        "title": "Intelligent Systems",
+        "description": "Understand the foundations of artificial intelligence and machine learning.",
+        "delivery": "19737",
+        "self": "/assignment/COMP2208",
+        "deadline": "2024-12-10"
+    }
+    </pre>
+    
+    <h4>Example Request and Response (PUT - HTML)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    PUT /assignment/202
+    Content-Type: application/x-www-form-urlencoded
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    
+    title=Intelligent+Systems&amp;description=Understand+the+foundations+of+artificial+intelligence+and+machine+learning.&amp;delivery=19737&amp;deadline=2024-12-10
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 200 OK
+    Content-Type: text/html
+    
+    &lt;html&gt;
+        &lt;body&gt;
+            &lt;h1&gt;Intelligent Systems&lt;/h1&gt;
+            &lt;p&gt;&lt;strong&gt;Code:&lt;/strong&gt; COMP2208&lt;/p&gt;
+            &lt;p&gt;&lt;strong&gt;Description:&lt;/strong&gt; Understand the foundations of artificial intelligence and machine learning.&lt;/p&gt;
+            &lt;p&gt;&lt;strong&gt;Delivery:&lt;/strong&gt; 19737&lt;/p&gt;
+            &lt;p&gt;&lt;strong&gt;Deadline:&lt;/strong&gt; 2024-12-10&lt;/p&gt;
+            &lt;p&gt;&lt;strong&gt;Self Link:&lt;/strong&gt; &lt;a href="/assignment/COMP2208"&gt;/assignment/COMP2208&lt;/a&gt;&lt;/p&gt;
+        &lt;/body&gt;
+    &lt;/html&gt;
+    </pre>
+    
+    <h4>Example Request and Response (DELETE - XML)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    DELETE /assignment/203
+    Accept: application/xml
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 204 No Content
+    Content-Type: application/xml
+    
+    &lt;response&gt;
+        &lt;message&gt;Assignment with ID 203 has been deleted successfully.&lt;/message&gt;
+    &lt;/response&gt;
+    </pre>
+    
+    <h4>Example Request and Response (DELETE - JSON)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    DELETE /assignment/203
+    Accept: application/json
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 204 No Content
+    Content-Type: application/json
+    
+    {
+        "message": "Assignment with ID 203 has been deleted successfully."
+    }
+    </pre>
+    
+    <h4>Example Request and Response (DELETE - HTML)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    DELETE /assignment/203
+    Accept: text/html
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 204 No Content
+    Content-Type: text/html
+    
+    &lt;html&gt;
+        &lt;body&gt;
+            &lt;p&gt;Assignment with ID 203 has been deleted successfully.&lt;/p&gt;
+        &lt;/body&gt;
+    &lt;/html&gt;
+    </pre>    
+    
+    <h2>Submissions</h2>
+
+    <h3>Endpoint: <code>/submission/</code></h3>
+    <p><strong>Methods:</strong></p>
+    <ul>
+        <li><strong>POST</strong>: Submit coursework for an assignment (students only).</li>
+    </ul>
+    
+    <h4>Example Request and Response (POST - XML)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    POST /submission/
+    Content-Type: application/xml
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    
+    &lt;submission&gt;
+        &lt;code&gt;COMP3226&lt;/code&gt;
+        &lt;student&gt;stu12345&lt;/student&gt;
+        &lt;submissionFile&gt;base64-encoded-file-content&lt;/submissionFile&gt;
+    &lt;/submission&gt;
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 201 Created
+    Content-Type: application/xml
+    
+    &lt;submission&gt;
+        &lt;submissionId&gt;501&lt;/submissionId&gt;
+        &lt;code&gt;COMP3226&lt;/code&gt;
+        &lt;student&gt;stu12345&lt;/student&gt;
+        &lt;submissionDate&gt;2024-11-15T12:34:56Z&lt;/submissionDate&gt;
+        &lt;self&gt;/submission/501&lt;/self&gt;
+    &lt;/submission&gt;
+    </pre>
+    
+    <h4>Example Request and Response (POST - JSON)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    POST /submission/
+    Content-Type: application/json
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    
+    {
+        "code": "COMP3226",
+        "student": "stu12345",
+        "submissionFile": "base64-encoded-file-content"
+    }
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 201 Created
+    Content-Type: application/json
+    
+    {
+        "submissionId": 501,
+        "code": "COMP3226",
+        "student": "stu12345",
+        "submissionDate": "2024-11-15T12:34:56Z",
+        "self": "/submission/501"
+    }
+    </pre>
+    
+    <h4>Example Request and Response (POST - HTML Form)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    POST /submission/
+    Content-Type: application/x-www-form-urlencoded
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    
+    code=COMP3226&amp;student=stu12345&amp;submissionFile=base64-encoded-file-content
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 201 Created
+    Content-Type: text/html
+    
+    &lt;html&gt;
+        &lt;body&gt;
+            &lt;h1&gt;Submission Created&lt;/h1&gt;
+            &lt;ul&gt;
+                &lt;li&gt;&lt;strong&gt;Submission ID:&lt;/strong&gt; 501&lt;/li&gt;
+                &lt;li&gt;&lt;strong&gt;Code:&lt;/strong&gt; COMP3226&lt;/li&gt;
+                &lt;li&gt;&lt;strong&gt;Student:&lt;/strong&gt; stu12345&lt;/li&gt;
+                &lt;li&gt;&lt;strong&gt;Submission Date:&lt;/strong&gt; 2024-11-15T12:34:56Z&lt;/li&gt;
+                &lt;li&gt;&lt;strong&gt;Self Link:&lt;/strong&gt; &lt;a href="/submission/501"&gt;/submission/501&lt;/a&gt;&lt;/li&gt;
+            &lt;/ul&gt;
+        &lt;/body&gt;
+    &lt;/html&gt;
+    </pre>    
+    
+    <h3>Endpoint: <code>/submission/{submissionId}</code></h3>
+    <p><strong>Methods:</strong></p>
+    <ul>
+        <li><strong>GET</strong>: Retrieve details of a specific submission (staff or student).</li>
+        <li><strong>PUT</strong>: Update a submission for resubmission (students only).</li>
+    </ul>
+    
+    <p><strong>URI Parameters:</strong></p>
+    <table>
+        <tbody><tr>
+            <th>Parameter</th>
+            <th>Description</th>
+        </tr>
+        <tr>
+            <td><code>{submissionId}</code></td>
+            <td>The unique ID of the submission (such as 501).</td>
+        </tr>
+    </tbody></table>
+    
+    <h4>Example Request and Response (GET - XML)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    GET /submission/501
+    Accept: application/xml
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 200 OK
+    Content-Type: application/xml
+    
+    &lt;submission&gt;
+        &lt;submissionId&gt;501&lt;/submissionId&gt;
+        &lt;code&gt;COMP3226&lt;/code&gt;
+        &lt;student&gt;stu12345&lt;/student&gt;
+        &lt;submissionDate&gt;2024-11-15T12:34:56Z&lt;/submissionDate&gt;
+        &lt;self&gt;/submission/501&lt;/self&gt;
+    &lt;/submission&gt;
+    </pre>
+    
+    <h4>Example Request and Response (GET - JSON)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    GET /submission/501
+    Accept: application/json
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 200 OK
+    Content-Type: application/json
+    
+    {
+        "submissionId": 501,
+        "code": "COMP3226",
+        "student": "stu12345",
+        "submissionDate": "2024-11-15T12:34:56Z",
+        "self": "/submission/501"
+    }
+    </pre>
+    
+    <h4>Example Request and Response (GET - HTML)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    GET /submission/501
+    Accept: text/html
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 200 OK
+    Content-Type: text/html
+    
+    &lt;html&gt;
+        &lt;body&gt;
+            &lt;h1&gt;Submission Details&lt;/h1&gt;
+            &lt;ul&gt;
+                &lt;li&gt;&lt;strong&gt;Submission ID:&lt;/strong&gt; 501&lt;/li&gt;
+                &lt;li&gt;&lt;strong&gt;Code:&lt;/strong&gt; COMP3226&lt;/li&gt;
+                &lt;li&gt;&lt;strong&gt;Student:&lt;/strong&gt; stu12345&lt;/li&gt;
+                &lt;li&gt;&lt;strong&gt;Submission Date:&lt;/strong&gt; 2024-11-15T12:34:56Z&lt;/li&gt;
+                &lt;li&gt;&lt;strong&gt;Self Link:&lt;/strong&gt; &lt;a href="/submission/501"&gt;/submission/501&lt;/a&gt;&lt;/li&gt;
+            &lt;/ul&gt;
+        &lt;/body&gt;
+    &lt;/html&gt;
+    </pre>
+    
+    <h4>Example Request and Response (PUT - XML)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    PUT /submission/501
+    Content-Type: application/xml
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    
+    &lt;submission&gt;
+        &lt;submissionFile&gt;new-base64-encoded-file-content&lt;/submissionFile&gt;
+    &lt;/submission&gt;
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 200 OK
+    Content-Type: application/xml
+    
+    &lt;submission&gt;
+        &lt;submissionId&gt;501&lt;/submissionId&gt;
+        &lt;code&gt;COMP3226&lt;/code&gt;
+        &lt;student&gt;stu12345&lt;/student&gt;
+        &lt;submissionDate&gt;2024-11-16T10:30:00Z&lt;/submissionDate&gt;
+        &lt;self&gt;/submission/501&lt;/self&gt;
+    &lt;/submission&gt;
+    </pre>
+    
+    <h4>Example Request and Response (PUT - JSON)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    PUT /submission/501
+    Content-Type: application/json
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    
+    {
+        "submissionFile": "new-base64-encoded-file-content"
+    }
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 200 OK
+    Content-Type: application/json
+    
+    {
+        "submissionId": 501,
+        "code": "COMP3226",
+        "student": "stu12345",
+        "submissionDate": "2024-11-16T10:30:00Z",
+        "self": "/submission/501"
+    }
+    </pre>
+    
+    <h4>Example Request and Response (PUT - HTML)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    PUT /submission/501
+    Content-Type: application/x-www-form-urlencoded
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    
+    submissionFile=new-base64-encoded-file-content
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 200 OK
+    Content-Type: text/html
+    
+    &lt;html&gt;
+        &lt;body&gt;
+            &lt;h1&gt;Submission Updated&lt;/h1&gt;
+            &lt;ul&gt;
+                &lt;li&gt;&lt;strong&gt;Submission ID:&lt;/strong&gt; 501&lt;/li&gt;
+                &lt;li&gt;&lt;strong&gt;Code:&lt;/strong&gt; COMP3226&lt;/li&gt;
+                &lt;li&gt;&lt;strong&gt;Student:&lt;/strong&gt; stu12345&lt;/li&gt;
+                &lt;li&gt;&lt;strong&gt;Submission Date:&lt;/strong&gt; 2024-11-16T10:30:00Z&lt;/li&gt;
+                &lt;li&gt;&lt;strong&gt;Self Link:&lt;/strong&gt; &lt;a href="/submission/501"&gt;/submission/501&lt;/a&gt;&lt;/li&gt;
+            &lt;/ul&gt;
+        &lt;/body&gt;
+    &lt;/html&gt;
+    </pre>    
+    
+    <h3>Endpoint: <code>/assignment/{assignmentId}/submissions/</code></h3>
+    <p><strong>Methods:</strong></p>
+    <ul>
+        <li><strong>GET</strong>: Retrieve all submissions for a specific assignment (staff only).</li>
+    </ul>
+    
+    <p><strong>URI Parameters:</strong></p>
+    <table>
+        <tbody><tr>
+            <th>Parameter</th>
+            <th>Description</th>
+        </tr>
+        <tr>
+            <td><code>{assignmentId}</code></td>
+            <td>The unique ID of the assignment (such as 201).</td>
+        </tr>
+    </tbody></table>
+    
+    <h4>Example Request and Response (GET - XML)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    GET /assignment/201/submissions/
+    Accept: application/xml
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 200 OK
+    Content-Type: application/xml
+    
+    &lt;submissions&gt;
+        &lt;submission&gt;
+            &lt;submissionId&gt;501&lt;/submissionId&gt;
+            &lt;code&gt;COMP3226&lt;/code&gt;
+            &lt;student&gt;stu12345&lt;/student&gt;
+            &lt;submissionDate&gt;2024-11-15T12:34:56Z&lt;/submissionDate&gt;
+            &lt;self&gt;/submission/501&lt;/self&gt;
+        &lt;/submission&gt;
+        &lt;submission&gt;
+            &lt;submissionId&gt;502&lt;/submissionId&gt;
+            &lt;code&gt;COMP3227&lt;/code&gt;
+            &lt;student&gt;stu67890&lt;/student&gt;
+            &lt;submissionDate&gt;2024-11-15T14:00:00Z&lt;/submissionDate&gt;
+            &lt;self&gt;/submission/502&lt;/self&gt;
+        &lt;/submission&gt;
+    &lt;/submissions&gt;
+    </pre>
+    
+    <h4>Example Request and Response (GET - JSON)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    GET /assignment/201/submissions/
+    Accept: application/json
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 200 OK
+    Content-Type: application/json
+    
+    [
+        {
+            "submissionId": 501,
+            "code": "COMP3226",
+            "student": "stu12345",
+            "submissionDate": "2024-11-15T12:34:56Z",
+            "self": "/submission/501"
+        },
+        {
+            "submissionId": 502,
+            "code": "COMP3227",
+            "student": "stu67890",
+            "submissionDate": "2024-11-15T14:00:00Z",
+            "self": "/submission/502"
+        }
+    ]
+    </pre>
+    
+    <h4>Example Request and Response (GET - HTML)</h4>
+    <p><strong>Request:</strong></p>
+    <pre>    GET /assignment/201/submissions/
+    Accept: text/html
+    Bearer: YOUR_AUTH_TOKEN_HERE
+    </pre>
+    <p><strong>Response:</strong></p>
+    <pre>    HTTP/1.1 200 OK
+    Content-Type: text/html
+    
+    &lt;html&gt;
+        &lt;body&gt;
+            &lt;h1&gt;Submissions for Assignment ID: 201&lt;/h1&gt;
+            &lt;ul&gt;
+                &lt;li&gt;
+                    &lt;strong&gt;Submission ID:&lt;/strong&gt; 501&lt;br/&gt;
+                    &lt;strong&gt;Code:&lt;/strong&gt; COMP3226&lt;br/&gt;
+                    &lt;strong&gt;Student:&lt;/strong&gt; stu12345&lt;br/&gt;
+                    &lt;strong&gt;Submission Date:&lt;/strong&gt; 2024-11-15T12:34:56Z&lt;br/&gt;
+                    &lt;strong&gt;Self Link:&lt;/strong&gt; &lt;a href="/submission/501"&gt;/submission/501&lt;/a&gt;
+                &lt;/li&gt;
+                &lt;li&gt;
+                    &lt;strong&gt;Submission ID:&lt;/strong&gt; 502&lt;br/&gt;
+                    &lt;strong&gt;Code:&lt;/strong&gt; COMP3227&lt;br/&gt;
+                    &lt;strong&gt;Student:&lt;/strong&gt; stu67890&lt;br/&gt;
+                    &lt;strong&gt;Submission Date:&lt;/strong&gt; 2024-11-15T14:00:00Z&lt;br/&gt;
+                    &lt;strong&gt;Self Link:&lt;/strong&gt; &lt;a href="/submission/502"&gt;/submission/502&lt;/a&gt;
+                &lt;/li&gt;
+            &lt;/ul&gt;
+        &lt;/body&gt;
+    &lt;/html&gt;
+    </pre>    
+
+
+
+<script>mendeleyWebImporter = {
+  downloadPdfs(e,t) { return this._call('downloadPdfs', [e,t]); },
+  open() { return this._call('open', []); },
+  setLoginToken(e) { return this._call('setLoginToken', [e]); },
+  _call(methodName, methodArgs) {
+    const id = Math.random();
+    window.postMessage({ id, token: '0.09560733424261969', methodName, methodArgs }, 'https://handin.ecs.soton.ac.uk');
+    return new Promise(resolve => {
+      const listener = window.addEventListener('message', event => {
+        const data = event.data;
+        if (typeof data !== 'object' || !('result' in data) || data.id !== id) return;
+        window.removeEventListener('message', listener);
+        resolve(data.result);
+      });
+    });
+  }
+};</script></body></html>
